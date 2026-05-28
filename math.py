@@ -248,18 +248,28 @@ def solve_simultaneous_screen():
     pass
 
 
+def button_handling(action, buttons, event, name):
+    for button in buttons:
+        if button.get('name') == name:
+            if button['rect'].collidepoint(event.pos):
+                # button is pressed
+                print('to-do')
+                action()
+
 def get_buttons(mouse_pos, screen):
     #20 border
     buttons = [
         {'rect': pygame.Rect(20, 530, 100, 50), 'colours': {'default': (0, 150, 0), 'hover': (0, 200, 0)}, 'name': 'simultaneous'},
+
+        # borders
         {'rect': pygame.Rect(0, 580, 600, 20), 'colours': {'default': (211, 211, 211)}, 'name': 'border1'}, 
+        {'rect': pygame.Rect(580, 0, 20, 600), 'colours': {'default': (211, 211, 211)}, 'name': 'border2'},
+        {'rect': pygame.Rect(0, 0, 20, 600), 'colours': {'default': (211, 211, 211)}, 'name': 'border3'},
+        {'rect': pygame.Rect(0, 0, 600, 20), 'colours': {'default': (211, 211, 211)}, 'name': 'border4'},
+
+
+
         ]
-
-
-    #colour1 = (0, 200, 0) if buttons[0].collidepoint(mouse_pos) else (0, 150, 0)
-    #colour2 = (211, 211, 211)
-    #pygame.draw.rect(screen, colour1, buttons[0])
-    #pygame.draw.rect(screen, colour2, buttons[1])
 
     for button in buttons:
         pygame.draw.rect(screen, button['colours']['hover'] if (button['rect'].collidepoint(mouse_pos) and ('hover' in button['colours'])) else button['colours']['default'], button['rect'])
@@ -284,12 +294,8 @@ def loop(clock, screen):
                 exit_condition = True
                 break
             if event.type == pygame.MOUSEBUTTONDOWN:
-                for button in buttons:
-                    if button.get('name') == 'simultaneous':
-                        if button['rect'].collidepoint(event.pos):
-                            # button is pressed
-                            print('to-do')
-                            solve_simultaneous_screen()
+                button_handling(solve_simultaneous_screen, buttons, event, 'simultaneous')
+                
 
         if exit_condition:
             break
