@@ -245,6 +245,39 @@ def solve_simultaneous(eq1, eq2):
 
 
 def solve_simultaneous_screen():
+    print("simultaneous button pressed")
+    pass
+
+#number funcs
+def input_one():
+    print("1 button pressed")
+    pass
+def input_two():
+    print("2 button pressed")
+    pass
+def input_three():
+    print("3 button pressed")
+    pass
+def input_four():
+    print("4 button pressed")
+    pass
+def input_five():
+    print("5 button pressed")
+    pass
+def input_six():
+    print("6 button pressed")
+    pass
+def input_seven():
+    print("7 button pressed")
+    pass
+def input_eight():
+    print("8 button pressed")
+    pass
+def input_nine():
+    print("9 button pressed")
+    pass
+def input_zero():
+    print("0 button pressed")
     pass
 
 
@@ -253,13 +286,11 @@ def button_handling(action, buttons, event, name):
         if button.get('name') == name:
             if button['rect'].collidepoint(event.pos):
                 # button is pressed
-                print('to-do')
                 action()
 
 def get_buttons(mouse_pos, screen):
     #20 border
     buttons = [
-        {'rect': pygame.Rect(20, 530, 100, 50), 'colours': {'default': (0, 150, 0), 'hover': (0, 200, 0)}, 'name': 'simultaneous'},
 
         # borders
         {'rect': pygame.Rect(0, 580, 600, 20), 'colours': {'default': (211, 211, 211)}, 'name': 'border1'}, 
@@ -268,16 +299,33 @@ def get_buttons(mouse_pos, screen):
         {'rect': pygame.Rect(0, 0, 600, 20), 'colours': {'default': (211, 211, 211)}, 'name': 'border4'},
 
 
+        # actions
+        {'rect': pygame.Rect(25, 30, 100, 50), 'colours': {'default': (128, 164, 173), 'hover': (157, 188, 196)}, 'name': 'simultaneous', 'border_radius': 25},
+
+        # operations
+
+        
+
 
         ]
+    
+    # numbers
+    for number in range(1,6):
+        buttons.append({'rect': pygame.Rect((40 + ((number-1)*105)), 525, 100, 50), 'colours': {'default': (102, 153, 204), 'hover': (173, 216, 230)}, 'name': str((number + 5)%10), 'border_radius': 25},)
+        buttons.append({'rect': pygame.Rect((40 + ((number-1)*105)), 470, 100, 50), 'colours': {'default': (102, 153, 204), 'hover': (173, 216, 230)}, 'name': str(number), 'border_radius': 25},)
 
     for button in buttons:
-        pygame.draw.rect(screen, button['colours']['hover'] if (button['rect'].collidepoint(mouse_pos) and ('hover' in button['colours'])) else button['colours']['default'], button['rect'])
+        pygame.draw.rect(screen, button['colours']['hover'] if (button['rect'].collidepoint(mouse_pos) and ('hover' in button['colours'])) else button['colours']['default'], button['rect'], border_radius=button['border_radius'] if ('border_radius' in button) else 0)
+        if 'border' not in button['name']:
+            text_surface = font.render(button['name'], True, (255,255,255))
+            text_rect = text_surface.get_rect(center=button['rect'].center)
+            screen.blit(text_surface, text_rect) 
+            
     
     return buttons
 
 
-def loop(clock, screen):
+def loop(clock, screen, functions_map):
     dt = clock.tick(60)
     buttons = []
     exit_condition = False
@@ -294,7 +342,10 @@ def loop(clock, screen):
                 exit_condition = True
                 break
             if event.type == pygame.MOUSEBUTTONDOWN:
-                button_handling(solve_simultaneous_screen, buttons, event, 'simultaneous')
+                for button in buttons:
+                    name = button['name']
+                    func = functions_map.get(name)
+                    button_handling(func, buttons, event, name)
                 
 
         if exit_condition:
@@ -308,6 +359,28 @@ def end():
     pygame.quit()
     sys.exit()
 
+def init():
+    functions_map = {
+    'simultaneous': solve_simultaneous_screen,
+    '1': input_one,
+    '2': input_two,
+    '3': input_three,
+    '4': input_four,
+    '5': input_five,
+    '6': input_six,
+    '7': input_seven,
+    '8': input_eight,
+    '9': input_nine,
+    '0': input_zero,
+    }
+
+    screen = pygame.display.set_mode((600, 600))
+    clock = pygame.time.Clock()
+    global font
+    font = pygame.font.Font("assets/fonts/font.ttf", 13)
+
+    return clock, screen, functions_map
+
 def main():
     '''print("Quadratic: 2x^2 - 3x - 5. ANSWER: ", quadratic_equation_solver(2, -3, -5))
     print("Factorial of 5 ANSWER: ", factorial(5))
@@ -320,9 +393,11 @@ def main():
     print("2: (2b+a=10, a/2-b=-1):", solve_simultaneous('2b + a = 10', 'a/2 - b = -1'))
     print("3: (3*x/4+y=12, 2x-3y=5):", solve_simultaneous('3*x/4 + y = 12', '2x - 3y = 5'))'''
     pygame.init()
-    screen = pygame.display.set_mode((600, 600))
-    clock = pygame.time.Clock()
-    loop(clock, screen)
+
+    clock, screen, functions_map = init()
+    
+    loop(clock, screen, functions_map)
 
 
 main()
+
