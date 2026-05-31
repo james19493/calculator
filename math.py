@@ -1,5 +1,48 @@
 import pygame
+import pygame.gfxdraw
+
 import sys
+
+def init():
+    global functions_map
+    functions_map = {
+    'simultaneous': solve_simultaneous_screen,
+    '1': input_one,
+    '2': input_two,
+    '3': input_three,
+    '4': input_four,
+    '5': input_five,
+    '6': input_six,
+    '7': input_seven,
+    '8': input_eight,
+    '9': input_nine,
+    '0': input_zero,
+
+    #pygame.K_0-9 is 48-57
+
+    48: input_zero,
+    49: input_one,
+    50: input_two,
+    51: input_three,
+    52: input_four,
+    53: input_five,
+    54: input_six,
+    55: input_seven,
+    56: input_eight,
+    57: input_nine,
+    
+    }
+
+    screen = pygame.display.set_mode((600, 600))
+    clock = pygame.time.Clock()
+    global font
+    font = "assets/fonts/font.ttf"
+    global var_font_size,num_font_size,oppo_font_size
+    var_font_size = 23
+    num_font_size = 25
+    oppo_font_size = 21
+
+    return clock, screen
 
 def is_unsigned_int(n):
     return isinstance(n, int) and n >= 0
@@ -31,24 +74,24 @@ def hcf(a, b):
         a, b = b, a % b
     return a
 
+def find_hcf_of_list(numbers):
+    if not numbers:
+        return 0
+    
+    # Start by finding the HCF of the first two numbers
+    current_hcf = numbers[0]
+    for num in numbers[1:]:
+        current_hcf = hcf(current_hcf, num)
+        
+        # Optimization: If HCF becomes 1, it can't get any lower
+        if current_hcf == 1:
+            break
+            
+    return current_hcf
+
 def lcm(a, b):
     return a * b // hcf(a, b)
 
-def sqrt(n):
-    if n == 0:
-        return ['0']
-    
-    root = abs(n) ** 0.5
-  
-    if root.is_integer():
-        root = int(root)
-        
-    if n < 0:
-        if root == 1:
-            return ['i', '-i']
-        return [f'{root}i', f'-{root}i']
-    else:
-        return [f'{root}', f'-{root}']
 
 def make_frac(n, d):
     if d == 0:
@@ -69,42 +112,146 @@ def frac_to_str(f):
         return str(n)
     return f"{n}/{d}"
 
+def simplify_surd(n):
+    largest_square = 1
+
+    i = 1
+    while i * i <= n:
+        square = i * i
+        if n % square == 0:
+            largest_square = square
+        i += 1
+
+    outside = int(largest_square ** 0.5)
+    inside = n // largest_square
+
+    return outside, inside
+
+
+def isqrt(n):
+    if n < 0:
+        raise ValueError("square root of negative number")
+
+    low = 0
+    high = n
+
+    while low <= high:
+        mid = (low + high) // 2
+        square = mid * mid
+
+        if square == n:
+            return mid
+        elif square < n:
+            low = mid + 1
+        else:
+            high = mid - 1
+
+    return high
+
 def quadratic_equation_solver(a, b, c):
-    discriminant = b*b - 4*a*c
+    if a == 0:
+        raise ValueError("a cannot be 0 in a quadratic equation")
 
-    results = []
-
+    discriminant = b * b - 4 * a * c
     denom = 2 * a
 
-    # REAL ROOTS
+    sqrt_symbol = "\u221A"
+
+    # Perfect square / irrational real roots
     if discriminant >= 0:
-        root = int(discriminant ** 0.5)  # still integer assumption case
+        root = isqrt(discriminant)
 
-        for sign in (1, -1):
-            num = -b + sign * root
-            frac = make_frac(num, denom)
-            results.append(frac_to_str(frac))
+        # Perfect square discriminant
+        if root * root == discriminant:
+            results = []
 
-    # COMPLEX ROOTS
-    else:
-        root = int((-discriminant) ** 0.5)
+            for sign in (1, -1):
+                num = -b + sign * root
+                frac = make_frac(num, denom)
+                results.append(frac_to_str(frac))
 
-        real = make_frac(-b, denom)
-        imag = make_frac(root, denom)
+            return results
 
-        real_str = frac_to_str(real)
-        imag_str = frac_to_str(imag) + "i"
+        # Irrational roots
+        outside, inside = simplify_surd(discriminant)
 
-        if real == (0, 1):
-            results = [imag_str, "-" + imag_str]
+        b_s = b
+        outside_s = outside
+        denom_s = denom
+
+        common = find_hcf_of_list([
+            abs(b_s),
+            abs(outside_s),
+            abs(denom_s)
+        ])
+
+        b_s //= common
+        outside_s //= common
+        denom_s //= common
+
+        if outside_s == 1:
+            surd = f"{sqrt_symbol}{inside}"
         else:
-            results = [
-                f"{real_str} + {imag_str}",
-                f"{real_str} - {imag_str}"
+            surd = f"{outside_s}{sqrt_symbol}{inside}"
+
+        if denom_s == 1:
+            return [
+                f"{-b_s} + {surd}",
+                f"{-b_s} - {surd}"
             ]
 
-    return results
+        return [
+            f"(-{b_s} + {surd})/{denom_s}",
+            f"(-{b_s} - {surd})/{denom_s}"
+        ]
 
+    # Complex roots
+    outside, inside = simplify_surd(-discriminant)
+
+    b_s = b
+    outside_s = outside
+    denom_s = denom
+
+    common = find_hcf_of_list([
+        abs(b_s),
+        abs(outside_s),
+        abs(denom_s)
+    ])
+
+    b_s //= common
+    outside_s //= common
+    denom_s //= common
+
+    if inside == 1:
+        imag = f"{outside_s if outside_s != 1 else ''}i"
+    else:
+        imag = f"{outside_s if outside_s != 1 else ''}{sqrt_symbol}{inside}i"
+
+    real = make_frac(-b_s, denom_s)
+    real_str = frac_to_str(real)
+
+    if real == (0, 1):
+        if denom_s == 1:
+            return [
+                imag,
+                f"-{imag}"
+            ]
+
+        return [
+            f"{imag}/{denom_s}",
+            f"-{imag}/{denom_s}"
+        ]
+
+    if denom_s == 1:
+        return [
+            f"{real_str} + {imag}",
+            f"{real_str} - {imag}"
+        ]
+
+    return [
+        f"{real_str} + ({imag}/{denom_s})",
+        f"{real_str} - ({imag}/{denom_s})"
+    ]
 
 def factorial(n):
     if not is_unsigned_int(n):
@@ -280,16 +427,30 @@ def input_zero():
     print("0 button pressed")
     pass
 
-
-def button_handling(action, buttons, event, name):
-    for button in buttons:
-        if button.get('name') == name:
-            if button['rect'].collidepoint(event.pos):
-                # button is pressed
-                action()
+def draw_rounded_rect(screen, rect, colour, radius):
+    rect = pygame.Rect(rect)
+    colour = pygame.Color(colour)
+    
+    #rects
+    pygame.draw.rect(screen, colour, (rect.x + radius, rect.y, rect.width - 2 * radius, rect.height))
+    pygame.draw.rect(screen, colour, (rect.x, rect.y + radius, rect.width, rect.height - 2 * radius))
+    
+    # corners coords
+    corners = [
+        (rect.x + radius, rect.y + radius),
+        (rect.right - radius - 1, rect.y + radius),
+        (rect.x + radius, rect.bottom - radius - 1),
+        (rect.right - radius - 1, rect.bottom - radius - 1),
+    ]
+    
+    #  circle on corners and fill on each corner
+    for cx, cy in corners:
+        pygame.gfxdraw.aacircle(screen, cx, cy, radius, colour)
+        pygame.gfxdraw.filled_circle(screen, cx, cy, radius, colour)
 
 def get_buttons(mouse_pos, screen):
     #20 border
+
     buttons = [
 
         # borders
@@ -300,32 +461,46 @@ def get_buttons(mouse_pos, screen):
 
 
         # actions
-        {'rect': pygame.Rect(25, 30, 100, 50), 'colours': {'default': (128, 164, 173), 'hover': (157, 188, 196)}, 'name': 'simultaneous', 'border_radius': 25},
+        {'rect': pygame.Rect(25, 30, 100, 50), 'colours': {'default': (128, 164, 173), 'hover': (157, 188, 196)}, 'name': 'simultaneous', 'border_radius': 24, 'font_size': 14},
+        {'rect': pygame.Rect(130, 30, 100, 50), 'colours': {'default': (128, 164, 173), 'hover': (157, 188, 196)}, 'name': 'trig', 'border_radius': 24, 'font_size': 19},
 
         # operations
+        {'rect': pygame.Rect(25, 90, 100, 50), 'colours': {'default': (128, 164, 173), 'hover': (157, 188, 196)}, 'name': '\u00D7', 'border_radius': 24, 'font_size': oppo_font_size},
+        {'rect': pygame.Rect(130, 90, 100, 50), 'colours': {'default': (128, 164, 173), 'hover': (157, 188, 196)}, 'name': '\u00F7', 'border_radius': 24, 'font_size': oppo_font_size},
 
-        
+
+        #variables
+        {'rect': pygame.Rect(25, 150, 100, 50), 'colours': {'default': (128, 164, 173), 'hover': (157, 188, 196)}, 'name': 'x', 'border_radius': 24, 'font_size': var_font_size},
+        {'rect': pygame.Rect(130, 150, 100, 50), 'colours': {'default': (128, 164, 173), 'hover': (157, 188, 196)}, 'name': 'y', 'border_radius': 24, 'font_size': var_font_size},
 
 
         ]
     
     # numbers
     for number in range(1,6):
-        buttons.append({'rect': pygame.Rect((40 + ((number-1)*105)), 525, 100, 50), 'colours': {'default': (102, 153, 204), 'hover': (173, 216, 230)}, 'name': str((number + 5)%10), 'border_radius': 25},)
-        buttons.append({'rect': pygame.Rect((40 + ((number-1)*105)), 470, 100, 50), 'colours': {'default': (102, 153, 204), 'hover': (173, 216, 230)}, 'name': str(number), 'border_radius': 25},)
+        buttons.append({'rect': pygame.Rect((40 + ((number-1)*105)), 525, 100, 50), 'colours': {'default': (102, 153, 204), 'hover': (173, 216, 230)}, 'name': str((number + 5)%10), 'border_radius': 24, 'font_size': num_font_size},)
+        buttons.append({'rect': pygame.Rect((40 + ((number-1)*105)), 470, 100, 50), 'colours': {'default': (102, 153, 204), 'hover': (173, 216, 230)}, 'name': str(number), 'border_radius': 24, 'font_size': num_font_size},)
 
+    #draw and draw text
     for button in buttons:
-        pygame.draw.rect(screen, button['colours']['hover'] if (button['rect'].collidepoint(mouse_pos) and ('hover' in button['colours'])) else button['colours']['default'], button['rect'], border_radius=button['border_radius'] if ('border_radius' in button) else 0)
-        if 'border' not in button['name']:
-            text_surface = font.render(button['name'], True, (255,255,255))
+        if 'border_radius' in button:
+            draw_rounded_rect(screen, button['rect'], button['colours']['hover'] if (button['rect'].collidepoint(mouse_pos) and ('hover' in button['colours'])) else button['colours']['default'], button['border_radius'])
+        else:
+            pygame.draw.rect(screen, button['colours']['hover'] if (button['rect'].collidepoint(mouse_pos) and ('hover' in button['colours'])) else button['colours']['default'], button['rect'])
+        if 'border' not in button['name'] and 'font_size' in button: 
+            text_font = pygame.font.Font(font, button['font_size'])
+            text_surface = text_font.render(button['name'], True, (255,255,255))
             text_rect = text_surface.get_rect(center=button['rect'].center)
             screen.blit(text_surface, text_rect) 
             
     
     return buttons
 
+def do_action(action):
+    functions_map[action]()
 
-def loop(clock, screen, functions_map):
+
+def loop(clock, screen):
     dt = clock.tick(60)
     buttons = []
     exit_condition = False
@@ -335,18 +510,20 @@ def loop(clock, screen, functions_map):
 
         buttons = get_buttons(mouse_pos, screen)
 
-        keys = pygame.key.get_pressed()
-
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 exit_condition = True
                 break
             if event.type == pygame.MOUSEBUTTONDOWN:
                 for button in buttons:
-                    name = button['name']
-                    func = functions_map.get(name)
-                    button_handling(func, buttons, event, name)
-                
+                    if button['rect'].collidepoint(event.pos):
+                        func = functions_map.get(button['name'])
+                        if callable(func):
+                            func()
+                    
+            if event.type == pygame.KEYDOWN:
+                if pygame.K_0 <= event.key <= pygame.K_9:
+                    do_action(event.key)   
 
         if exit_condition:
             break
@@ -355,49 +532,20 @@ def loop(clock, screen, functions_map):
 
     end()
 
+def main():
+    pygame.init()
+
+    clock, screen = init()
+    
+    loop(clock, screen)
+
+
 def end():
     pygame.quit()
     sys.exit()
 
-def init():
-    functions_map = {
-    'simultaneous': solve_simultaneous_screen,
-    '1': input_one,
-    '2': input_two,
-    '3': input_three,
-    '4': input_four,
-    '5': input_five,
-    '6': input_six,
-    '7': input_seven,
-    '8': input_eight,
-    '9': input_nine,
-    '0': input_zero,
-    }
-
-    screen = pygame.display.set_mode((600, 600))
-    clock = pygame.time.Clock()
-    global font
-    font = pygame.font.Font("assets/fonts/font.ttf", 13)
-
-    return clock, screen, functions_map
-
-def main():
-    '''print("Quadratic: 2x^2 - 3x - 5. ANSWER: ", quadratic_equation_solver(2, -3, -5))
-    print("Factorial of 5 ANSWER: ", factorial(5))
-    print("HCF of 12, 30 ANSWER: ", hcf(12, 30))
-    print("LCM of 9, 25 ANSWER: ", lcm(9, 25))
-
-    print("\nsimultaneous equations:\n")
-
-    print("1: (a=b+3, a+b=90):", solve_simultaneous('a = b + 3', 'a + b = 90'))
-    print("2: (2b+a=10, a/2-b=-1):", solve_simultaneous('2b + a = 10', 'a/2 - b = -1'))
-    print("3: (3*x/4+y=12, 2x-3y=5):", solve_simultaneous('3*x/4 + y = 12', '2x - 3y = 5'))'''
-    pygame.init()
-
-    clock, screen, functions_map = init()
-    
-    loop(clock, screen, functions_map)
-
 
 main()
+
+
 
